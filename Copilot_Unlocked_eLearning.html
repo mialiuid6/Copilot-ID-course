@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Copilot in Your Instructional Design Workflow | eLearning Module</title>
+<style>
+/* ─── DESIGN TOKENS ─────────────────────────────────────────────── */
+:root{
+  --accent:#FFD600; --accent-lt:#FFFBCC; --accent-bd:#D4A800; --accent-text:#6B5300;
+  --ok:#3A5C2E; --ok-bg:#FFFBCC; --ok-bd:#B8CCAA;
+  --warn:#78560F; --warn-bg:#FBF6EC; --warn-bd:#DFC99A;
+  --err:#8B2222; --err-bg:#FBF0F0; --err-bd:#D9AAAA;
+  --nav-bg:#111111; --nav-w:264px;
+  --bg:#F8F8F8; --surface:#FFFFFF;
+  --border:#E5E7EB; --border-md:#D1D5DB;
+  --tx:#111827; --tx2:#374151; --tx3:#6B7280; --tx4:#9CA3AF;
+  --r:3px; --r-lg:4px;
+  --font:'Trebuchet MS',Trebuchet,Arial,sans-serif;
+  --mono:'Courier New',Courier,monospace;
+  --col-max:680px; --topbar:50px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);font-size:17px;line-height:1.7}
+
+/* ─── SHELL ─────────────────────────────────────────────────────── */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ─── SIDEBAR ───────────────────────────────────────────────────── */
+.sidebar{
+  width:var(--nav-w);min-width:var(--nav-w);background:var(--nav-bg);
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
+  transition:width .25s ease,min-width .25s ease;flex-shrink:0;
+}
+.sidebar.closed{width:0;min-width:0}
+.sb-head{
+  padding:22px 18px 16px;border-bottom:1px solid rgba(255,255,255,.06);
+  flex-shrink:0;overflow:hidden;white-space:nowrap;
+}
+.sb-eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+.sb-title{font-size:15px;font-weight:700;color:#fff;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-prog-row{display:flex;align-items:center;gap:8px;margin-top:12px}
+.sb-prog-bar{flex:1;height:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.sb-prog-fill{height:100%;background:var(--accent);width:0%;transition:width .4s ease}
+.sb-prog-pct{font-size:13px;font-weight:600;color:rgba(255,255,255,.4);white-space:nowrap}
+.sb-nav{flex:1;overflow-y:auto;padding:10px 0}
+.sb-nav::-webkit-scrollbar{width:2px}
+.sb-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+.nav-item{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 16px;
+  cursor:pointer;transition:background .12s;position:relative;overflow:hidden;
+}
+.nav-item:hover{background:rgba(255,255,255,.05)}
+.nav-item.active{background:rgba(255,255,255,.09)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+.nav-dot{
+  width:18px;height:18px;min-width:18px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:2px;font-size:11px;font-weight:700;
+  color:rgba(255,255,255,.35);transition:all .18s;
+}
+.nav-item.active .nav-dot{border-color:var(--accent);color:var(--accent)}
+.nav-item.done .nav-dot{border-color:#D4A800;background:#D4A800;color:#111111}
+.nav-item.done .nav-dot .nav-num{display:none}
+.nav-item.done .nav-dot::after{content:'✓';font-size:12px}
+.nav-label{font-size:14px;font-weight:500;color:rgba(255,255,255,.6);line-height:1.35;white-space:normal}
+.nav-item.active .nav-label{color:#fff;font-weight:600}
+.nav-item.done .nav-label{color:rgba(255,255,255,.75)}
+
+/* ─── MAIN ──────────────────────────────────────────────────────── */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
+.topbar{
+  height:var(--topbar);background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0;
+}
+.tb-toggle{
+  width:34px;height:34px;border:1px solid var(--border);background:transparent;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;transition:background .12s;flex-shrink:0;
+}
+.tb-toggle:hover{background:var(--bg)}
+.tb-toggle span{display:block;width:14px;height:1.5px;background:var(--tx3)}
+.tb-home{
+  width:34px;height:34px;border:1px solid var(--border);background:transparent;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .12s;flex-shrink:0;color:var(--tx3);font-size:16px;
+}
+.tb-home:hover{background:var(--bg);color:var(--accent-text)}
+.tb-course{font-size:15px;font-weight:600;color:var(--tx);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-prog{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.tb-prog-bar{width:100px;height:3px;background:var(--border);overflow:hidden}
+.tb-prog-fill{height:100%;background:var(--accent);width:0%;transition:width .4s ease}
+.tb-prog-pct{font-size:13px;font-weight:600;color:var(--tx3);min-width:30px;text-align:right}
+
+/* ─── CONTENT AREA ──────────────────────────────────────────────── */
+.content-scroll{flex:1;overflow-y:auto;background:var(--bg)}
+.content-scroll::-webkit-scrollbar{width:5px}
+.content-scroll::-webkit-scrollbar-thumb{background:var(--border-md)}
+.lesson{display:none}
+.lesson.active{display:block}
+
+/* Lesson header */
+.lh{
+  background:var(--surface);border-top:4px solid var(--accent);
+  padding:28px 40px 24px;border-bottom:1px solid var(--border);
+}
+.lh-tag{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--tx3);margin-bottom:8px}
+.lh-title{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin-bottom:6px;color:var(--tx)}
+.lh-desc{font-size:15.5px;color:var(--tx3);line-height:1.6;max-width:540px}
+.lb{max-width:calc(var(--col-max) + 80px);margin:0 auto;padding:28px 40px 44px}
+.lf{
+  max-width:calc(var(--col-max) + 80px);margin:0 auto;
+  padding:16px 40px 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--border);
+}
+.lf-hint{font-size:12px;color:var(--tx4)}
+
+/* ─── CONTENT BLOCKS ────────────────────────────────────────────── */
+.sec-h{font-size:19px;font-weight:700;color:var(--tx);margin-bottom:6px}
+.sec-p{font-size:16px;color:var(--tx2);line-height:1.75;margin-bottom:16px}
+.hr{height:1px;background:var(--border);margin:24px 0}
+.ic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.ic{background:var(--surface);border:1px solid var(--border);padding:16px 14px}
+.ic-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+.ic-val{font-size:13.5px;font-weight:700;color:var(--tx);line-height:1.35}
+.ic-sub{font-size:12px;color:var(--tx3);margin-top:3px}
+.callout{border-left:3px solid var(--accent);background:var(--accent-lt);padding:12px 16px;margin-bottom:16px}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.callout.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.callout-lbl{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.callout.warn .callout-lbl{color:var(--warn)}
+.callout.ok .callout-lbl{color:var(--ok)}
+.callout-txt{font-size:15px;color:var(--tx2);line-height:1.6}
+.acc-item{border:1px solid var(--border);margin-bottom:4px;background:var(--surface);overflow:hidden}
+.acc-btn{
+  width:100%;background:none;border:none;padding:12px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;text-align:left;gap:10px;font-family:var(--font);transition:background .12s;
+}
+.acc-btn:hover{background:var(--bg)}
+.acc-lbl{font-size:15px;font-weight:600;color:var(--tx);flex:1}
+.acc-chev{color:var(--tx3);transition:transform .2s;font-size:11px;flex-shrink:0}
+.acc-item.open .acc-chev{transform:rotate(180deg)}
+.acc-body{display:none;padding:0 14px 13px;font-size:15px;color:var(--tx2);line-height:1.65;border-top:1px solid var(--border)}
+.acc-item.open .acc-body{display:block}
+.process{display:flex;flex-direction:column;margin-bottom:22px}
+.proc-item{display:flex;gap:13px;align-items:flex-start;padding-bottom:16px;position:relative}
+.proc-item:not(:last-child)::before{content:'';position:absolute;left:13px;top:27px;bottom:0;width:1px;background:var(--border)}
+.proc-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:1}
+.proc-title{font-size:16px;font-weight:700;color:var(--tx);margin-bottom:2px;margin-top:4px}
+.proc-text{font-size:15px;color:var(--tx2);line-height:1.65}
+.lo-list{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.lo-card{background:var(--surface);border:1px solid var(--border);padding:13px 15px;display:flex;gap:12px;align-items:flex-start}
+.lo-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;color:#fff}
+.lo-n1{background:#FFD600} .lo-n2{background:#111111} .lo-n3{background:#888888}
+.lo-eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:2px}
+.lo-text{font-size:15px;font-weight:600;color:var(--tx);line-height:1.45}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat-c{background:var(--surface);border:1px solid var(--border);padding:14px;text-align:center}
+.stat-before{font-size:20px;font-weight:700;color:#8B2222;line-height:1}
+.stat-after{font-size:20px;font-weight:700;color:var(--ok);line-height:1}
+.stat-arr{font-size:14px;color:var(--tx4);margin:4px 0}
+.stat-desc{font-size:13px;color:var(--tx3);line-height:1.4;margin-top:3px}
+
+/* KC */
+.kc-block{background:var(--surface);border:1px solid var(--border);padding:18px;margin-bottom:20px}
+.kc-eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.kc-q{font-size:16px;font-weight:600;color:var(--tx);margin-bottom:12px;line-height:1.5}
+.kc-opts{display:flex;flex-direction:column;gap:5px}
+.kc-opt{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;border:1px solid var(--border);cursor:pointer;transition:all .12s;background:var(--bg)}
+.kc-opt:hover{border-color:var(--accent);background:var(--accent-lt)}
+.kc-opt.correct{border-color:var(--ok);background:var(--ok-bg);pointer-events:none}
+.kc-opt.wrong{border-color:var(--err);background:var(--err-bg);pointer-events:none}
+.kc-opt.locked{pointer-events:none}
+.kc-letter{width:22px;height:22px;border-radius:50%;background:var(--border-md);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--tx3);flex-shrink:0}
+.kc-opt.correct .kc-letter{background:var(--ok);color:#fff}
+.kc-opt.wrong .kc-letter{background:var(--err);color:#fff}
+.kc-opt-txt{font-size:15px;color:var(--tx2);line-height:1.5;padding-top:1px}
+.kc-fb{margin-top:9px;padding:9px 12px;font-size:15px;font-weight:500;display:none}
+.kc-fb.show{display:block}
+.kc-fb-ok{background:var(--ok-bg);color:#14532D;border:1px solid var(--ok-bd)}
+.kc-fb-err{background:var(--err-bg);color:#7F1D1D;border:1px solid var(--err-bd)}
+
+/* Prompt display (legacy) */
+.prompt-block{background:#161E30;padding:16px 18px;margin-bottom:12px;font-family:var(--mono);font-size:14px;line-height:1.85}
+.p-ctx{color:#FFD600} .p-tsk{color:#D4A800} .p-out{color:#FFE566} .p-con{color:#FFD600}
+.prompt-legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.pl-i{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--tx2)}
+.pl-dot{width:8px;height:8px}
+
+/* ─── COPILOT CHAT MOCKUP ────────────────────────────────────────── */
+.cc-win{background:#fff;border:1px solid #dde0e4;border-radius:12px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.08);margin-bottom:16px}
+.cc-topbar{background:#fafafa;border-bottom:1px solid #e8e8e8;padding:10px 16px;display:flex;align-items:center;gap:9px}
+.cc-copilot-name{font-size:13.5px;font-weight:700;color:#1a1a1a;letter-spacing:-.01em}
+.cc-dot-row{display:flex;gap:5px;margin-left:auto}
+.cc-dot{width:10px;height:10px;border-radius:50%;background:#e0e0e0}
+.cc-body{padding:22px 20px 14px;background:#fff}
+.cc-user-row{display:flex;justify-content:flex-end;margin-bottom:8px}
+.cc-bubble{background:#f0f4ff;border-radius:18px 18px 4px 18px;padding:14px 18px;max-width:96%;font-size:14px;line-height:1.8;color:#1a1a1a;border:1px solid #dce4f8}
+.pp{cursor:pointer;border-radius:3px;padding:0 2px;transition:filter .12s}
+.pp:hover{filter:brightness(.88)}
+.pp-ctx{background:rgba(255,214,0,.22)}
+.pp-tsk{background:rgba(0,0,0,.28)}
+.pp-out{background:rgba(255,214,0,.18)}
+.pp-con{background:rgba(0,0,0,.2)}
+.cc-hint{font-size:12px;color:#555555;text-align:right;margin-bottom:10px;font-style:italic}
+.cc-footer{border-top:1px solid #e8e8e8;padding:10px 14px;display:flex;align-items:center;gap:8px;background:#fff}
+.cc-input-mock{flex:1;border:1px solid #e0e0e0;border-radius:20px;padding:8px 15px;font-size:13px;color:#bbb;background:#fafafa;font-family:inherit}
+.cc-send{width:32px;height:32px;border-radius:50%;background:#e8e8e8;border:none;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.pp-legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r)}
+.pp-leg-i{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx2)}
+.pp-leg-swatch{width:14px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* Quiz */
+.quiz-wrap{max-width:600px;margin:0 auto}
+.qz-prog-row{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.qz-prog-lbl{font-size:11px;font-weight:600;color:var(--tx3);white-space:nowrap}
+.qz-prog-track{flex:1;height:3px;background:var(--border);overflow:hidden}
+.qz-prog-fill{height:100%;background:var(--accent);width:25%;transition:width .3s ease}
+.qz-card{background:var(--surface);border:1px solid var(--border);padding:22px;display:none}
+.qz-card.show{display:block}
+.qz-num{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin-bottom:7px}
+.qz-q{font-size:16.5px;font-weight:600;color:var(--tx);margin-bottom:14px;line-height:1.5}
+.qz-opts{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.qz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 13px;border:1.5px solid var(--border);cursor:pointer;transition:all .12s;background:var(--bg)}
+.qz-opt:hover{border-color:var(--accent);background:var(--accent-lt)}
+.qz-opt.sel{border-color:var(--accent);background:var(--accent-lt)}
+.qz-opt.correct{border-color:var(--ok);background:var(--ok-bg);pointer-events:none}
+.qz-opt.wrong{border-color:var(--err);background:var(--err-bg);pointer-events:none}
+.qz-opt.locked{pointer-events:none}
+.qz-letter{width:25px;height:25px;border-radius:50%;border:1.5px solid var(--border-md);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--tx3);flex-shrink:0}
+.qz-opt.sel .qz-letter{border-color:var(--accent);color:var(--accent);background:#fff}
+.qz-opt.correct .qz-letter{background:var(--ok);border-color:var(--ok);color:#fff}
+.qz-opt.wrong .qz-letter{background:var(--err);border-color:var(--err);color:#fff}
+.qz-opt-txt{font-size:15px;color:var(--tx2);line-height:1.5;padding-top:2px}
+.qz-fb{padding:9px 12px;font-size:15px;margin-top:7px;display:none}
+.qz-fb.show{display:block}
+.qz-fb.ok{background:var(--ok-bg);color:#14532D;border:1px solid var(--ok-bd)}
+.qz-fb.err{background:var(--err-bg);color:#7F1D1D;border:1px solid var(--err-bd)}
+.qz-actions{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.qz-hint{font-size:13.5px;color:var(--tx4)}
+.qz-btns{display:flex;gap:7px}
+.result-card{background:var(--surface);border:1px solid var(--border);padding:32px;text-align:center;display:none;margin-top:14px}
+.result-card.show{display:block}
+.result-title{font-size:22px;font-weight:700;color:var(--tx);margin-bottom:4px}
+.result-sub{font-size:15.5px;color:var(--tx3);margin-bottom:14px}
+.result-score{font-size:46px;font-weight:700;color:var(--accent);letter-spacing:-.02em;margin-bottom:3px}
+.result-score-lbl{font-size:14px;color:var(--tx3);margin-bottom:20px}
+.result-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+
+/* Summary */
+.ta-list{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.ta-item{background:var(--surface);border:1px solid var(--border);padding:13px 15px;display:flex;gap:12px;align-items:flex-start}
+.ta-num{width:26px;height:26px;border-radius:50%;background:var(--tx);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ta-ttl{font-size:15.5px;font-weight:700;color:var(--tx);margin-bottom:2px}
+.ta-txt{font-size:15px;color:var(--tx2);line-height:1.6}
+.cert-card{background:var(--accent);padding:26px;text-align:center;color:#111111;margin-top:14px}
+.cert-title{font-size:19px;font-weight:700;margin-bottom:5px}
+.cert-sub{font-size:15px;color:rgba(0,0,0,.72);margin-bottom:14px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:9px 20px;font-size:15px;font-weight:700;cursor:pointer;border:none;font-family:var(--font);transition:all .12s;line-height:1;letter-spacing:.01em}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#111111}
+.btn-primary:hover:not(:disabled){background:#D4A800}
+.btn-ghost{background:var(--surface);color:var(--tx2);border:1.5px solid var(--border-md)}
+.btn-ghost:hover:not(:disabled){background:var(--bg)}
+.btn-sm{padding:7px 14px;font-size:14px}
+.btn-white{background:#fff;color:var(--accent-text);font-weight:700}
+.btn-white:hover{background:var(--accent-lt)}
+
+/* ─── LANDING PAGE ──────────────────────────────────────────────── */
+#landing{
+  position:fixed;inset:0;z-index:1000;
+  background:#111111;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:48px 32px;text-align:center;
+}
+.lp-eyebrow{font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:28px}
+.lp-title{font-size:40px;font-weight:700;color:#F8F8F8;line-height:1.1;letter-spacing:-.02em;max-width:560px;margin-bottom:16px}
+.lp-bar{width:44px;height:3px;background:#FFD600;margin:0 auto 24px}
+.lp-tagline{font-size:16.5px;color:rgba(255,255,255,.5);line-height:1.7;max-width:600px;margin-bottom:10px;display:flex;flex-direction:column;gap:2px;white-space:nowrap}
+.lp-author{font-size:15px;color:rgba(255,255,255,.28);letter-spacing:.04em;margin-bottom:44px}
+.lp-btn{
+  padding:13px 42px;font-size:15.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--accent);color:#111111;border:none;cursor:pointer;
+  font-family:var(--font);transition:background .15s;
+}
+.lp-btn:hover{background:#D4A800}
+
+/* ─── FLIP CARDS ────────────────────────────────────────────────── */
+.fc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.flip-card{
+  cursor:pointer;border:1px solid var(--border);background:var(--surface);
+  padding:22px 18px;min-height:150px;display:flex;flex-direction:column;
+  transition:border-color .15s,background .15s;
+}
+.flip-card:hover{border-color:var(--accent-bd)}
+.flip-card.flipped{background:var(--accent-lt);border-color:var(--accent-bd)}
+.fc-front{flex:1;display:flex;flex-direction:column}
+.fc-back{display:none;flex-direction:column}
+.flip-card.flipped .fc-front{display:none}
+.flip-card.flipped .fc-back{display:flex}
+.fc-lbl{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.flip-card.flipped .fc-lbl{color:var(--ok)}
+.fc-q{font-size:16px;font-weight:700;color:var(--tx);line-height:1.35;flex:1}
+.fc-hint{font-size:12px;color:var(--tx4);margin-top:14px}
+.flip-card.flipped .fc-hint{display:none}
+.fc-back-txt{font-size:14.5px;color:var(--tx2);line-height:1.7;flex:1}
+.fc-back-list{font-size:15px;color:var(--tx2);line-height:2.1;list-style:none;padding:0;margin:0}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ LANDING PAGE ═══ -->
+  <div id="landing">
+    <div class="lp-eyebrow">eLearning Module</div>
+    <div class="lp-title">Copilot in Your Instructional Design Workflow</div>
+    <div class="lp-bar"></div>
+    <div class="lp-tagline">
+      <span>A practical guide for instructional designers who are new to AI.</span>
+      <span style="color:rgba(255,255,255,.75);font-weight:600">No technical background required.</span>
+    </div>
+    <div class="lp-author">By Qian (Mia) Liu</div>
+    <button class="lp-btn" onclick="startCourse()">Start Course</button>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-eyebrow">eLearning Module</div>
+      <div class="sb-title">Copilot in Your Instructional Design Workflow</div>
+      <div class="sb-prog-row">
+        <div class="sb-prog-bar"><div class="sb-prog-fill" id="sbFill"></div></div>
+        <div class="sb-prog-pct" id="sbPct">0%</div>
+      </div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-item active" id="ni1" onclick="go(1)"><div class="nav-dot"><span class="nav-num">1</span></div><div class="nav-label">Welcome</div></div>
+      <div class="nav-item" id="ni2" onclick="go(2)"><div class="nav-dot"><span class="nav-num">2</span></div><div class="nav-label">Learning Objectives</div></div>
+      <div class="nav-item" id="ni3" onclick="go(3)"><div class="nav-dot"><span class="nav-num">3</span></div><div class="nav-label">Identify: What Copilot Does</div></div>
+      <div class="nav-item" id="ni4" onclick="go(4)"><div class="nav-dot"><span class="nav-num">4</span></div><div class="nav-label">Apply: Prompts for Course Mapping</div></div>
+      <div class="nav-item" id="ni5" onclick="go(5)"><div class="nav-dot"><span class="nav-num">5</span></div><div class="nav-label">Build: Storyboards with Copilot</div></div>
+      <div class="nav-item" id="ni6" onclick="go(6)"><div class="nav-dot"><span class="nav-num">6</span></div><div class="nav-label">Knowledge Assessment</div></div>
+      <div class="nav-item" id="ni7" onclick="go(7)"><div class="nav-dot"><span class="nav-num">7</span></div><div class="nav-label">Course Summary</div></div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <button class="tb-toggle" onclick="toggleSb()" title="Toggle menu"><span></span><span></span><span></span></button>
+      <button class="tb-home" onclick="showLanding()" title="Back to course home">&#8962;</button>
+      <div class="tb-course">Copilot in Your Instructional Design Workflow</div>
+      <div class="tb-prog">
+        <div class="tb-prog-bar"><div class="tb-prog-fill" id="tbFill"></div></div>
+        <div class="tb-prog-pct" id="tbPct">0%</div>
+      </div>
+    </div>
+
+    <div class="content-scroll" id="scroll">
+
+      <!-- ═══ L1: WELCOME ═══ -->
+      <div class="lesson active" id="l1">
+        <div class="lh"><div class="lh-tag">Section 1 of 7</div><div class="lh-title">Welcome</div><div class="lh-desc">Click each card below to explore course details, then scroll down to see how to navigate.</div></div>
+        <div class="lb">
+          <div class="fc-grid">
+            <div class="flip-card" onclick="flipCard(this)">
+              <div class="fc-front">
+                <div class="fc-lbl">Course Overview</div>
+                <div class="fc-q">What's This Course About?</div>
+                <div class="fc-hint">Click to reveal</div>
+              </div>
+              <div class="fc-back">
+                <div class="fc-lbl">About This Course</div>
+                <div class="fc-back-txt">Microsoft Copilot is a conversational AI assistant built into Microsoft 365. This course focuses on two real Instructional Design (ID) workflows: turning a spreadsheet of course topics into a Visio-ready flowchart, and generating a first-draft storyboard through structured prompting.</div>
+              </div>
+            </div>
+            <div class="flip-card" onclick="flipCard(this)">
+              <div class="fc-front">
+                <div class="fc-lbl">Audience</div>
+                <div class="fc-q">Who's This Course For?</div>
+                <div class="fc-hint">Click to reveal</div>
+              </div>
+              <div class="fc-back">
+                <div class="fc-lbl">Target Learner</div>
+                <div class="fc-back-txt">Instructional Designers who have no technical background but can describe a task in plain English.</div>
+              </div>
+            </div>
+            <div class="flip-card" onclick="flipCard(this)">
+              <div class="fc-front">
+                <div class="fc-lbl">Time Commitment</div>
+                <div class="fc-q">How Much Time Does This Course Require?</div>
+                <div class="fc-hint">Click to reveal</div>
+              </div>
+              <div class="fc-back">
+                <div class="fc-lbl">Course Duration</div>
+                <ul class="fc-back-list">
+                  <li>· 25 to 30 minutes</li>
+                  <li>· Self-paced</li>
+                  <li>· 3 lessons plus a quiz</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <div class="sec-h">How to Navigate</div>
+          <div class="process">
+            <div class="proc-item"><div class="proc-num">1</div><div><div class="proc-title">Open or close the sidebar menu</div><div class="proc-text">Click the menu icon in the top-left to show or hide the navigation panel. All seven sections are listed there.</div></div></div>
+            <div class="proc-item"><div class="proc-num">2</div><div><div class="proc-title">Scroll through each lesson</div><div class="proc-text">Each section is a scrollable page with animated content. Complete the inline knowledge check before continuing.</div></div></div>
+            <div class="proc-item"><div class="proc-num">3</div><div><div class="proc-title">Click Continue to advance</div><div class="proc-text">Use the Continue button at the bottom of each lesson to mark it complete and move to the next section.</div></div></div>
+          </div>
+          <div class="callout warn"><div class="callout-lbl">Important</div><div class="callout-txt">Section 6 contains a four-question assessment. Complete it to receive your course completion certificate.</div></div>
+        </div>
+        <div class="lf"><span class="lf-hint">Section 1 of 7</span><button class="btn btn-primary" onclick="complete(1)">Continue</button></div>
+      </div>
+
+      <!-- ═══ L2: REVIEW ═══ -->
+      <div class="lesson" id="l2">
+        <div class="lh"><div class="lh-tag">Section 2 of 7</div><div class="lh-title">Learning Objectives</div><div class="lh-desc">Three measurable outcomes tied directly to your instructional design workflow.</div></div>
+        <div class="lb">
+          <p class="sec-p">By the end of this course, you will be able to:</p>
+          <div class="lo-list">
+            <div class="lo-card"><div class="lo-num lo-n1">1</div><div><div class="lo-eyebrow">Lesson 1 · Understand Level</div><div class="lo-text">Identify what Microsoft Copilot is and explain at least three ways it supports instructional design work</div></div></div>
+            <div class="lo-card"><div class="lo-num lo-n2">2</div><div><div class="lo-eyebrow">Lesson 2 · Apply Level</div><div class="lo-text">Apply the 4-part prompt formula to generate a Visio-ready course structure from a spreadsheet of topics</div></div></div>
+            <div class="lo-card"><div class="lo-num lo-n3">3</div><div><div class="lo-eyebrow">Lesson 3 · Apply Level</div><div class="lo-text">Build a first-draft storyboard using structured Copilot prompts and refine it with targeted follow-up instructions</div></div></div>
+          </div>
+          <div class="callout ok"><div class="callout-lbl">Design Note</div><div class="callout-txt">Each lesson walks through a realistic scenario so you see Copilot applied to actual ID work before trying it yourself.</div></div>
+        </div>
+        <div class="lf"><span class="lf-hint">Section 2 of 7</span><button class="btn btn-primary" onclick="complete(2)">Continue</button></div>
+      </div>
+
+      <!-- ═══ L3: IDENTIFY ═══ -->
+      <div class="lesson" id="l3">
+        <div class="lh"><div class="lh-tag">Section 3 of 7 · Lesson 1</div><div class="lh-title">Identify What Microsoft Copilot Does</div><div class="lh-desc">Recognize what Copilot is, what it does, and why instructional designers need to understand it now.</div></div>
+        <div class="lb">
+          <div class="sec-h">AI in Plain Terms</div>
+          <p class="sec-p">Microsoft Copilot is an AI assistant built into Microsoft 365 tools including Word, Teams, Outlook, and Edge. You interact with it in plain language: describe what you need, and Copilot drafts, summarizes, or structures it for you.</p>
+          <div class="hr"></div>
+          <div class="sec-h">What Copilot Does for Instructional Designers</div>
+          <p class="sec-p" style="margin-bottom:20px">The diagram below shows how strongly Copilot contributes to each of the four core ID capabilities. Scores are based on practical application in daily ID workflows.</p>
+
+          <!-- Spider Web Diagram -->
+          <div style="background:var(--surface);border:1px solid var(--border);padding:16px 16px 8px;margin-bottom:20px">
+            <p style="font-size:13px;color:var(--tx3);text-align:center;margin-bottom:6px">Hover over each label to learn more</p>
+            <svg viewBox="0 0 580 500" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;font-family:'Trebuchet MS',Trebuchet,Arial,sans-serif">
+
+              <!-- Grid rings: center (290,250), r_max=130 -->
+              <!-- 100% -->
+              <polygon points="290,120 420,250 290,380 160,250" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>
+              <!-- 75% r=97.5 -->
+              <polygon points="290,153 388,250 290,348 193,250" fill="none" stroke="#E5E7EB" stroke-width="1"/>
+              <!-- 50% r=65 -->
+              <polygon points="290,185 355,250 290,315 225,250" fill="none" stroke="#E5E7EB" stroke-width="1"/>
+              <!-- 25% r=32.5 -->
+              <polygon points="290,218 323,250 290,283 258,250" fill="none" stroke="#E5E7EB" stroke-width="1"/>
+
+              <!-- Axis lines -->
+              <line x1="290" y1="120" x2="290" y2="380" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="160" y1="250" x2="420" y2="250" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="3,3"/>
+
+              <!-- % scale labels (right horizontal axis) -->
+              <text x="326" y="247" font-size="10" fill="#C4B9AA">25%</text>
+              <text x="358" y="247" font-size="10" fill="#C4B9AA">50%</text>
+              <text x="390" y="247" font-size="10" fill="#C4B9AA">75%</text>
+
+              <!-- Data polygon: Draft 90%(290,133), Summarize 85%(400,250), Analyze 75%(290,348), Visualize 65%(205,250) -->
+              <polygon points="290,133 401,250 290,348 206,250"
+                fill="rgba(255,214,0,0.15)" stroke="#FFD600" stroke-width="2.5" stroke-linejoin="round"/>
+
+              <!-- Data point dots -->
+              <circle cx="290" cy="133" r="6" fill="#FFD600"/>
+              <circle cx="401" cy="250" r="6" fill="#FFD600"/>
+              <circle cx="290" cy="348" r="6" fill="#FFD600"/>
+              <circle cx="206" cy="250" r="6" fill="#D4A800"/>
+
+              <!-- Center dot -->
+              <circle cx="290" cy="250" r="3" fill="#D1D5DB"/>
+
+              <!-- AXIS LABEL GROUPS — hover for tooltip -->
+
+              <!-- Top: Draft & Generate Content -->
+              <g style="cursor:pointer" onmouseenter="showRadarTip(event,'draft')" onmouseleave="hideRadarTip()" onmousemove="moveRadarTip(event)">
+                <rect x="170" y="82" width="240" height="44" fill="transparent"/>
+                <text x="290" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">Draft &amp; Generate Content</text>
+                <text x="290" y="112" text-anchor="middle" font-size="12" fill="#6B5300" font-weight="600">90%  &#9432;</text>
+              </g>
+
+              <!-- Right: Summarize & Compress -->
+              <g style="cursor:pointer" onmouseenter="showRadarTip(event,'summarize')" onmouseleave="hideRadarTip()" onmousemove="moveRadarTip(event)">
+                <rect x="428" y="230" width="148" height="56" fill="transparent"/>
+                <text x="434" y="244" text-anchor="start" font-size="13" font-weight="700" fill="#374151">Summarize &amp;</text>
+                <text x="434" y="260" text-anchor="start" font-size="13" font-weight="700" fill="#374151">Compress</text>
+                <text x="434" y="275" text-anchor="start" font-size="12" fill="#6B5300" font-weight="600">85%  &#9432;</text>
+              </g>
+
+              <!-- Bottom: Analyze & Structure Information -->
+              <g style="cursor:pointer" onmouseenter="showRadarTip(event,'analyze')" onmouseleave="hideRadarTip()" onmousemove="moveRadarTip(event)">
+                <rect x="166" y="390" width="248" height="56" fill="transparent"/>
+                <text x="290" y="404" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">Analyze &amp; Structure</text>
+                <text x="290" y="420" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">Information</text>
+                <text x="290" y="435" text-anchor="middle" font-size="12" fill="#6B5300" font-weight="600">75%  &#9432;</text>
+              </g>
+
+              <!-- Left: Visualize & Map Structures -->
+              <g style="cursor:pointer" onmouseenter="showRadarTip(event,'visualize')" onmouseleave="hideRadarTip()" onmousemove="moveRadarTip(event)">
+                <rect x="8" y="230" width="148" height="56" fill="transparent"/>
+                <text x="148" y="244" text-anchor="end" font-size="13" font-weight="700" fill="#374151">Visualize &amp;</text>
+                <text x="148" y="260" text-anchor="end" font-size="13" font-weight="700" fill="#374151">Map Structures</text>
+                <text x="148" y="275" text-anchor="end" font-size="12" fill="#D4A800" font-weight="600">&#9432;  65%</text>
+              </g>
+
+            </svg>
+          </div>
+          <div class="sec-h">Time Savings Reported by IDs</div>
+          <div class="stat-row">
+            <div class="stat-c"><div class="stat-before">4 hrs</div><div class="stat-arr">to</div><div class="stat-after">45 min</div><div class="stat-desc">First draft of a 10-slide storyboard</div></div>
+            <div class="stat-c"><div class="stat-before">3 days</div><div class="stat-arr">to</div><div class="stat-after">2 hrs</div><div class="stat-desc">Course structure from SME interview notes</div></div>
+            <div class="stat-c"><div class="stat-before">~6 rounds</div><div class="stat-arr">to</div><div class="stat-after">~2 rounds</div><div class="stat-desc">Revision cycles on learning objectives</div></div>
+          </div>
+          <div class="hr"></div>
+          <div class="sec-h">Supplemental Learning</div>
+          <p style="margin-bottom:14px;color:var(--tx2)">Watch this short video to see Copilot in action across real Microsoft 365 workflows — a helpful complement to the diagram above.</p>
+          <div onclick="window.open('https://www.youtube.com/watch?v=d-CuF6dlqLg&t=293s','_blank')"
+            style="position:relative;cursor:pointer;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--border);margin-bottom:8px;display:block">
+            <img src="https://img.youtube.com/vi/d-CuF6dlqLg/hqdefault.jpg"
+              alt="Microsoft Copilot in action — watch on YouTube"
+              style="width:100%;display:block"/>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22)">
+              <div style="width:68px;height:48px;background:#FF0000;border-radius:10px;display:flex;align-items:center;justify-content:center">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="white"><polygon points="9,6 9,18 19,12"/></svg>
+              </div>
+            </div>
+            <div style="position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;padding:3px 10px;border-radius:3px;font-family:'Trebuchet MS',Trebuchet,Arial,sans-serif">
+              Starts at 4:53 &nbsp;·&nbsp; Watch on YouTube ↗
+            </div>
+          </div>
+          <p style="font-size:14px;color:var(--tx3);margin-bottom:4px">Click to open in YouTube. Video begins at the 4:53 mark.</p>
+        </div>
+        <div class="lf"><span class="lf-hint">Section 3 of 7</span><button class="btn btn-primary" id="l3btn" onclick="complete(3)">Continue</button></div>
+      </div>
+
+      <!-- ═══ L4: APPLY ═══ -->
+      <div class="lesson" id="l4">
+        <div class="lh"><div class="lh-tag">Section 4 of 7 · Lesson 2</div><div class="lh-title">Apply the Prompt Formula to Map Your Course</div><div class="lh-desc">Follow Alex's scenario to learn how the 4-Part Prompt Formula turns 12 unordered topics into a Visio-ready flowchart structure. Apply the formula in the knowledge check below.</div></div>
+        <div class="lb">
+
+          <!-- Scenario -->
+          <div class="callout" style="margin-bottom:20px">
+            <div class="callout-lbl">Scenario</div>
+            <div class="callout-txt">Alex, an instructional designer at a manufacturing company, has a spreadsheet with 12 unordered course topics. Her manager needs a Visio-ready flowchart for stakeholder review by end of day. She opens Copilot and applies the 4-Part Prompt Formula.</div>
+          </div>
+
+          <!-- Copilot Chat Mockup with hoverable prompt parts -->
+          <div class="sec-h" style="margin-bottom:8px">The 4-Part Prompt Formula</div>
+          <p style="font-size:14.5px;color:var(--tx2);margin-bottom:14px">Alex's prompt below is built using four parts: <strong>Context, Task, Output Format,</strong> and <strong>Constraints</strong>. Hover over each highlighted section to see what it does and why.</p>
+
+          <!-- Color legend -->
+          <div class="pp-legend">
+            <div class="pp-leg-i"><div class="pp-leg-swatch" style="background:rgba(255,214,0,.3)"></div>Context</div>
+            <div class="pp-leg-i"><div class="pp-leg-swatch" style="background:rgba(0,0,0,.38)"></div>Task</div>
+            <div class="pp-leg-i"><div class="pp-leg-swatch" style="background:rgba(255,214,0,.25)"></div>Output Format</div>
+            <div class="pp-leg-i"><div class="pp-leg-swatch" style="background:rgba(0,0,0,.28)"></div>Constraints</div>
+          </div>
+
+          <!-- Chat window -->
+          <div class="cc-win">
+            <!-- Title bar -->
+            <div class="cc-topbar">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="cg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CC2FF"/><stop offset="60%" stop-color="#5C6EF2"/><stop offset="100%" stop-color="#9B59FF"/></linearGradient></defs>
+                <circle cx="10" cy="10" r="9" stroke="url(#cg1)" stroke-width="1.6" fill="none"/>
+                <path d="M6.5 10a3.5 3.5 0 0 1 7 0" stroke="url(#cg1)" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+                <circle cx="10" cy="10" r="2" fill="url(#cg1)"/>
+              </svg>
+              <span class="cc-copilot-name">Copilot</span>
+              <div class="cc-dot-row"><div class="cc-dot"></div><div class="cc-dot"></div><div class="cc-dot"></div></div>
+            </div>
+
+            <!-- Chat area -->
+            <div class="cc-body">
+              <div class="cc-user-row">
+                <div class="cc-bubble"><span
+                  class="pp pp-ctx"
+                  onmouseenter="showPP(event,'ctx')" onmouseleave="hidePP()" onmousemove="movePP(event)"
+                >You are an instructional designer mapping a safety training course for manufacturing floor workers.</span> <span
+                  class="pp pp-tsk"
+                  onmouseenter="showPP(event,'tsk')" onmouseleave="hidePP()" onmousemove="movePP(event)"
+                >Generate a Visio flowchart structure for the 12 topics below, organized into logical learning branches.</span> <span
+                  class="pp pp-out"
+                  onmouseenter="showPP(event,'out')" onmouseleave="hidePP()" onmousemove="movePP(event)"
+                >Format as a numbered list of flowchart nodes with connection labels.</span> <span
+                  class="pp pp-con"
+                  onmouseenter="showPP(event,'con')" onmouseleave="hidePP()" onmousemove="movePP(event)"
+                >Keep each label under 8 words. Group related topics. Use plain language.</span></div>
+              </div>
+              <div class="cc-hint">Hover over each highlighted section to see what it does</div>
+            </div>
+
+            <!-- Input bar -->
+            <div class="cc-footer">
+              <div class="cc-input-mock">Ask me anything…</div>
+              <div class="cc-send">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="#bbb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Before / After comparison -->
+          <div class="sec-h" style="margin-bottom:14px">Input vs. Output</div>
+          <div style="display:grid;grid-template-columns:1fr 36px 1fr;margin-bottom:20px;align-items:start">
+
+            <!-- LEFT: 12 raw topics -->
+            <div style="display:flex;flex-direction:column">
+              <div style="font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--tx3);padding:7px 12px;background:var(--bg);border:1px solid var(--border);border-bottom:none;border-radius:var(--r) var(--r) 0 0">Alex's spreadsheet — 12 topics</div>
+              <div style="flex:1;border:1px solid var(--border);padding:12px 14px 12px 16px;background:var(--surface);border-radius:0 0 var(--r) var(--r)">
+                <ol style="margin:0;padding-left:18px;font-size:13px;color:var(--tx2);line-height:1.95">
+                  <li>Emergency evacuation procedures</li>
+                  <li>Personal protective equipment (PPE)</li>
+                  <li>Hazardous materials handling</li>
+                  <li>Machine operation safety</li>
+                  <li>Fire safety and extinguisher use</li>
+                  <li>Lockout/tagout procedures</li>
+                  <li>First aid basics</li>
+                  <li>Slip, trip, and fall prevention</li>
+                  <li>Chemical storage guidelines</li>
+                  <li>Noise exposure limits</li>
+                  <li>Incident reporting process</li>
+                  <li>Safety signage and symbols</li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- CENTER: transform arrow (vertically centered) -->
+            <div style="display:flex;align-items:center;justify-content:center;padding-top:30px">
+              <svg width="22" height="22" viewBox="0 0 26 26" fill="none"><path d="M3 13h20M15 5l8 8-8 8" stroke="#FFD600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+
+            <!-- RIGHT: Copilot response (scrollable, same height) -->
+            <div style="display:flex;flex-direction:column">
+              <div style="font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#6B5300;padding:7px 12px;background:#FFFBCC;border:1px solid var(--ok-bd);border-bottom:none;border-radius:var(--r) var(--r) 0 0;display:flex;align-items:center;justify-content:space-between">
+                <span>Copilot response — node list for Visio</span>
+                <span style="font-size:10px;font-weight:400;color:#555555;text-transform:none;letter-spacing:0">scroll to see more ↓</span>
+              </div>
+              <div style="flex:1;border:1px solid var(--ok-bd);background:#f8fbf8;border-radius:0 0 var(--r) var(--r);overflow:hidden;display:flex;flex-direction:column">
+                <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #e0ebe2;flex-shrink:0">
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><defs><linearGradient id="cg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4CC2FF"/><stop offset="60%" stop-color="#5C6EF2"/><stop offset="100%" stop-color="#9B59FF"/></linearGradient></defs><circle cx="10" cy="10" r="9" stroke="url(#cg2)" stroke-width="1.6" fill="none"/><path d="M6.5 10a3.5 3.5 0 0 1 7 0" stroke="url(#cg2)" stroke-width="1.4" stroke-linecap="round" fill="none"/><circle cx="10" cy="10" r="2" fill="url(#cg2)"/></svg>
+                  <span style="font-size:12px;font-weight:700;color:#555">Copilot</span>
+                </div>
+                <div style="overflow-y:auto;height:285px;padding:10px 14px;font-family:'Courier New',Courier,monospace;font-size:11px;line-height:1.75;color:#2a2a2a">
+<b style="color:#6B5300">Node 1:</b> Safety Training Overview<br>
+&nbsp;&nbsp;&#8594; Node 2 &nbsp;<span style="color:#555555">| "enter personal safety"</span><br>
+&nbsp;&nbsp;&#8594; Node 6 &nbsp;<span style="color:#555555">| "enter equipment safety"</span><br>
+&nbsp;&nbsp;&#8594; Node 10 <span style="color:#555555">| "enter emergency response"</span><br>
+&nbsp;&nbsp;&#8594; Node 13 <span style="color:#555555">| "enter reporting &amp; compliance"</span><br>
+<br>
+<span style="color:#555555;font-style:italic">&#8212; Branch A: Personal Safety &#8212;</span><br>
+<b style="color:#6B5300">Node 2:</b> PPE Requirements<br>
+&nbsp;&nbsp;&#8594; Node 3 &nbsp;<span style="color:#555555">| "PPE fundamentals complete"</span><br>
+<b style="color:#6B5300">Node 3:</b> Slip, Trip &amp; Fall Prevention<br>
+&nbsp;&nbsp;&#8594; Node 4 &nbsp;<span style="color:#555555">| "fall hazard awareness done"</span><br>
+<b style="color:#6B5300">Node 4:</b> Noise Exposure Limits<br>
+&nbsp;&nbsp;&#8594; Node 1 &nbsp;<span style="color:#555555">| "personal safety complete"</span><br>
+<br>
+<span style="color:#555555;font-style:italic">&#8212; Branch B: Equipment &amp; Hazardous Materials &#8212;</span><br>
+<b style="color:#7A5C3A">Node 6:</b> Machine Operation Safety<br>
+&nbsp;&nbsp;&#8594; Node 7 &nbsp;<span style="color:#555555">| "machine safety complete"</span><br>
+<b style="color:#7A5C3A">Node 7:</b> Lockout/Tagout Procedures<br>
+&nbsp;&nbsp;&#8594; Node 8 &nbsp;<span style="color:#555555">| "LOTO certified"</span><br>
+<b style="color:#7A5C3A">Node 8:</b> Hazardous Materials Handling<br>
+&nbsp;&nbsp;&#8594; Node 9 &nbsp;<span style="color:#555555">| "hazmat trained"</span><br>
+<b style="color:#7A5C3A">Node 9:</b> Chemical Storage Guidelines<br>
+&nbsp;&nbsp;&#8594; Node 1 &nbsp;<span style="color:#555555">| "equipment safety complete"</span><br>
+<br>
+<span style="color:#555555;font-style:italic">&#8212; Branch C: Emergency Response &#8212;</span><br>
+<b style="color:#4A6558">Node 10:</b> Emergency Evacuation Procedures<br>
+&nbsp;&nbsp;&#8594; Node 11 <span style="color:#555555">| "evacuation protocol done"</span><br>
+<b style="color:#4A6558">Node 11:</b> Fire Safety &amp; Extinguisher Use<br>
+&nbsp;&nbsp;&#8594; Node 12 <span style="color:#555555">| "fire safety complete"</span><br>
+<b style="color:#4A6558">Node 12:</b> First Aid Basics<br>
+&nbsp;&nbsp;&#8594; Node 1 &nbsp;<span style="color:#555555">| "emergency response complete"</span><br>
+<br>
+<span style="color:#555555;font-style:italic">&#8212; Branch D: Reporting &amp; Compliance &#8212;</span><br>
+<b style="color:#6B5300">Node 13:</b> Incident Reporting Process<br>
+&nbsp;&nbsp;&#8594; Node 14 <span style="color:#555555">| "reporting process learned"</span><br>
+<b style="color:#6B5300">Node 14:</b> Safety Signage &amp; Symbols<br>
+&nbsp;&nbsp;&#8594; Node 15 <span style="color:#555555">| "compliance complete"</span><br>
+<br>
+<b style="color:#6B5300">Node 15:</b> END &#8212; Course Complete<br>
+&nbsp;&nbsp;&#8594; <span style="color:#555555">[knowledge assessment]</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="callout warn"><div class="callout-lbl">Important</div><div class="callout-txt">Always compare Copilot's sequence against your SME's priority order and the audience's prerequisite knowledge before sharing with stakeholders.</div></div>
+
+          <div class="hr"></div>
+          <div class="sec-h">Knowledge Check</div>
+          <div class="kc-block">
+            <div class="kc-eyebrow">Check Your Understanding</div>
+            <div class="kc-q">Alex submits her prompt and receives output, but the flowchart nodes are missing connection labels. Which part of her prompt should she strengthen?</div>
+            <div class="kc-opts">
+              <div class="kc-opt" id="kc4a" onclick="checkKC(4,'a')"><div class="kc-letter">A</div><div class="kc-opt-txt">Context: provide more background about the company or learners</div></div>
+              <div class="kc-opt" id="kc4b" onclick="checkKC(4,'b')"><div class="kc-letter">B</div><div class="kc-opt-txt">Output Format: explicitly request connection labels in the format instructions</div></div>
+              <div class="kc-opt" id="kc4c" onclick="checkKC(4,'c')"><div class="kc-letter">C</div><div class="kc-opt-txt">Task: describe the flowchart in more detail</div></div>
+              <div class="kc-opt" id="kc4d" onclick="checkKC(4,'d')"><div class="kc-letter">D</div><div class="kc-opt-txt">Constraints: limit the total number of nodes</div></div>
+            </div>
+            <div class="kc-fb kc-fb-ok" id="kc4-ok">Correct. When a specific element is missing from output, the fix is almost always a more explicit Output Format instruction. Name every required component.</div>
+            <div class="kc-fb kc-fb-err" id="kc4-err">Not quite. When a specific component is missing, look to the Output Format section. It should list every element Copilot needs to include.</div>
+          </div>
+        </div>
+        <div class="lf"><span class="lf-hint">Section 4 of 7</span><button class="btn btn-primary" id="l4btn" onclick="complete(4)" disabled>Continue</button></div>
+      </div>
+
+      <!-- ═══ L5: BUILD ═══ -->
+      <div class="lesson" id="l5">
+        <div class="lh"><div class="lh-tag">Section 5 of 7 · Lesson 3</div><div class="lh-title">Build a Storyboard Draft with Copilot</div><div class="lh-desc">Follow Jordan's scenario to learn how the 4-Phase Storyboard Workflow produces a complete first draft using Copilot. Apply what you learn in the knowledge check below.</div></div>
+        <div class="lb">
+
+          <!-- Scenario -->
+          <div class="callout" style="margin-bottom:20px">
+            <div class="callout-lbl">Scenario</div>
+            <div class="callout-txt">Jordan, an instructional designer, has just received SME interview notes and existing slides for a new ergonomics module. Instead of starting from a blank storyboard, she uses Copilot and her 4-Phase Workflow to generate a structured first draft in one afternoon.</div>
+          </div>
+
+          <div class="sec-h" style="margin-bottom:4px">Jordan's 4-Phase Storyboard Workflow</div>
+          <p style="font-size:14px;color:var(--tx3);margin-bottom:16px">A hero's journey from raw materials to a complete first draft. <strong style="color:var(--tx2)">Hover over each phase</strong> to learn how it works.</p>
+
+          <!-- Hero's Journey Arc -->
+          <div style="background:#F8F8F8;border:1px solid var(--border);border-radius:var(--r-lg);overflow:visible;margin-bottom:20px;padding-top:4px">
+            <svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;font-family:'Trebuchet MS',Trebuchet,Arial,sans-serif;overflow:visible">
+
+              <!-- Shaded area under journey path -->
+              <path d="M 50,172 C 100,172 118,132 162,132 C 206,132 242,72 290,72 C 338,72 370,95 418,95 C 466,95 496,133 530,133 C 560,133 582,162 606,162 L 606,220 L 50,220 Z"
+                fill="rgba(255,214,0,0.07)"/>
+
+              <!-- Journey path -->
+              <path d="M 50,172 C 100,172 118,132 162,132 C 206,132 242,72 290,72 C 338,72 370,95 418,95 C 466,95 496,133 530,133 C 560,133 582,162 606,162"
+                fill="none" stroke="#D4A800" stroke-width="3.5" stroke-dasharray="7,5" stroke-linecap="round"/>
+
+              <!-- START -->
+              <circle cx="50" cy="172" r="12" fill="#D1D5DB" stroke="white" stroke-width="2"/>
+              <text x="50" y="194" text-anchor="middle" font-size="9" fill="#9CA3AF" font-weight="700">RAW</text>
+              <text x="50" y="205" text-anchor="middle" font-size="9" fill="#9CA3AF" font-weight="700">MATERIALS</text>
+
+              <!-- Phase 1: Gather -->
+              <g style="cursor:pointer" onmouseenter="showPP(event,'p1')" onmouseleave="hidePP()" onmousemove="movePP(event)">
+                <rect x="126" y="84" width="72" height="90" fill="transparent"/>
+                <line x1="162" y1="107" x2="162" y2="129" stroke="#FFD600" stroke-width="1" stroke-dasharray="2,2"/>
+                <circle cx="162" cy="132" r="21" fill="#FFD600" stroke="white" stroke-width="2.5"/>
+                <text x="162" y="137" text-anchor="middle" font-size="14" fill="#111111" font-weight="700">1</text>
+                <text x="162" y="99" text-anchor="middle" font-size="12" fill="#1F2937" font-weight="700">Gather</text>
+                <text x="162" y="164" text-anchor="middle" font-size="10" fill="#6B5300">Collect inputs &#9432;</text>
+              </g>
+
+              <!-- Phase 2: Prompt — KEY MOMENT -->
+              <g style="cursor:pointer" onmouseenter="showPP(event,'p2')" onmouseleave="hidePP()" onmousemove="movePP(event)">
+                <rect x="250" y="10" width="80" height="110" fill="transparent"/>
+                <text x="290" y="18" text-anchor="middle" font-size="9" fill="#6B5300" font-weight="700" letter-spacing=".1em">✦  KEY MOMENT  ✦</text>
+                <line x1="290" y1="23" x2="290" y2="46" stroke="#D4A800" stroke-width="1" stroke-dasharray="2,2"/>
+                <circle cx="290" cy="72" r="25" fill="#111111" stroke="#FFD600" stroke-width="2.5"/>
+                <text x="290" y="77" text-anchor="middle" font-size="16" fill="white" font-weight="700">2</text>
+                <text x="290" y="40" text-anchor="middle" font-size="12" fill="#1F2937" font-weight="700">Prompt</text>
+                <text x="290" y="108" text-anchor="middle" font-size="10" fill="#6B5300">Send to Copilot &#9432;</text>
+              </g>
+
+              <!-- Phase 3: Review -->
+              <g style="cursor:pointer" onmouseenter="showPP(event,'p3')" onmouseleave="hidePP()" onmousemove="movePP(event)">
+                <rect x="383" y="55" width="70" height="82" fill="transparent"/>
+                <line x1="418" y1="70" x2="418" y2="92" stroke="#FFD600" stroke-width="1" stroke-dasharray="2,2"/>
+                <circle cx="418" cy="95" r="21" fill="#FFD600" stroke="white" stroke-width="2.5"/>
+                <text x="418" y="100" text-anchor="middle" font-size="14" fill="#111111" font-weight="700">3</text>
+                <text x="418" y="62" text-anchor="middle" font-size="12" fill="#1F2937" font-weight="700">Review</text>
+                <text x="418" y="127" text-anchor="middle" font-size="10" fill="#6B5300">Verify output &#9432;</text>
+              </g>
+
+              <!-- Phase 4: Refine -->
+              <g style="cursor:pointer" onmouseenter="showPP(event,'p4')" onmouseleave="hidePP()" onmousemove="movePP(event)">
+                <rect x="495" y="90" width="70" height="85" fill="transparent"/>
+                <line x1="530" y1="108" x2="530" y2="130" stroke="#FFD600" stroke-width="1" stroke-dasharray="2,2"/>
+                <circle cx="530" cy="133" r="21" fill="#FFD600" stroke="white" stroke-width="2.5"/>
+                <text x="530" y="138" text-anchor="middle" font-size="14" fill="#111111" font-weight="700">4</text>
+                <text x="530" y="100" text-anchor="middle" font-size="12" fill="#1F2937" font-weight="700">Refine</text>
+                <text x="530" y="165" text-anchor="middle" font-size="10" fill="#6B5300">Polish &amp; finalize &#9432;</text>
+              </g>
+
+              <!-- END -->
+              <rect x="591" y="146" width="40" height="32" rx="5" fill="#D4A800" stroke="white" stroke-width="2"/>
+              <text x="611" y="160" text-anchor="middle" font-size="9.5" fill="white" font-weight="700">DRAFT</text>
+              <text x="611" y="171" text-anchor="middle" font-size="9.5" fill="white" font-weight="700">READY</text>
+              <text x="611" y="193" text-anchor="middle" font-size="9" fill="#D4A800">Complete</text>
+
+            </svg>
+          </div>
+
+          <!-- Phase cards — Jordan's practice only -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:20px">
+
+            <div style="border:1px solid var(--border);border-top:3px solid #FFD600;background:var(--surface);padding:14px">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B5300;margin-bottom:4px">Phase 1</div>
+              <div style="font-size:14.5px;font-weight:700;color:var(--tx);margin-bottom:10px">Gather</div>
+              <div style="font-size:12px;color:var(--tx3);line-height:1.75"><strong style="color:var(--tx2);font-size:12px;display:block;margin-bottom:5px">Jordan's inputs</strong>· Learning objectives<br>· Audience profile<br>· SME interview notes<br>· Existing slide deck</div>
+            </div>
+
+            <div style="border:1px solid var(--border);border-top:3px solid #D4A800;background:var(--surface);padding:14px">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B5300;margin-bottom:4px">Phase 2</div>
+              <div style="font-size:14.5px;font-weight:700;color:var(--tx);margin-bottom:10px">Prompt</div>
+              <div style="font-size:12px;color:var(--tx3);line-height:1.75"><strong style="color:var(--tx2);font-size:12px;display:block;margin-bottom:5px">Jordan's prompt</strong>You are an ID creating a 5-slide ergonomics module...<br>Generate a complete storyboard.<br>Format as a table: Slide #, Title, On-Screen Text, Visual, Voiceover.<br>Friendly tone. Under 80 words. No jargon.</div>
+            </div>
+
+            <div style="border:1px solid var(--border);border-top:3px solid #FFD600;background:var(--surface);padding:14px">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B5300;margin-bottom:4px">Phase 3</div>
+              <div style="font-size:14.5px;font-weight:700;color:var(--tx);margin-bottom:10px">Review</div>
+              <div style="font-size:12px;color:var(--tx3);line-height:1.75"><strong style="color:var(--tx2);font-size:12px;display:block;margin-bottom:5px">Jordan verifies against</strong>· Learning objectives<br>· SME source notes<br>· Audience expectations<br>· Factual accuracy</div>
+            </div>
+
+            <div style="border:1px solid var(--border);border-top:3px solid #FFD600;background:var(--surface);padding:14px">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B5300;margin-bottom:4px">Phase 4</div>
+              <div style="font-size:14.5px;font-weight:700;color:var(--tx);margin-bottom:10px">Refine</div>
+              <div style="font-size:12px;color:var(--tx3);line-height:1.75"><strong style="color:var(--tx2);font-size:12px;display:block;margin-bottom:5px">Jordan's fixes</strong>· Tone adjustment<br>· Reduce on-screen text<br>· Add knowledge checks<br>· Improve visual cues</div>
+            </div>
+
+          </div>
+
+          <div class="callout"><div class="callout-lbl">Reference</div><div class="callout-txt">Use the accordion below for a reference list of refinement prompt templates as you practice.</div></div>
+          <div style="margin-bottom:18px">
+            <div class="acc-item" id="r1"><button class="acc-btn" onclick="toggleAcc('r1')"><span class="acc-lbl">Fix a tone issue</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">"Rewrite slide 3's voiceover in a warmer, more conversational tone, as if a colleague is explaining this over coffee."</div></div>
+            <div class="acc-item" id="r2"><button class="acc-btn" onclick="toggleAcc('r2')"><span class="acc-lbl">Reduce on-screen text</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">"Rewrite the on-screen text for all 5 slides so each has no more than 20 words, with one key idea per slide only."</div></div>
+            <div class="acc-item" id="r3"><button class="acc-btn" onclick="toggleAcc('r3')"><span class="acc-lbl">Add a knowledge check</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">"Add a single multiple-choice knowledge check question after slide 3. Include the correct answer and one sentence of feedback for each option."</div></div>
+            <div class="acc-item" id="r4"><button class="acc-btn" onclick="toggleAcc('r4')"><span class="acc-lbl">Improve visual descriptions</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">"Rewrite the visual descriptions for slides 1 and 4 to be more specific. Include the exact image, layout, and any on-screen labels a developer would need."</div></div>
+          </div>
+
+          <div class="callout warn"><div class="callout-lbl">Important</div><div class="callout-txt">Copilot drafts quickly, but accuracy is your responsibility. Before sharing any storyboard with a developer or stakeholder, verify every fact and scenario against your SME's source material.</div></div>
+
+          <div class="hr"></div>
+          <div class="sec-h">Knowledge Check</div>
+          <div class="kc-block">
+            <div class="kc-eyebrow">Check Your Understanding</div>
+            <div class="kc-q">Jordan receives her storyboard draft, but the voiceover scripts are too formal for her audience of office workers. What is the most efficient next step?</div>
+            <div class="kc-opts">
+              <div class="kc-opt" id="kc5a" onclick="checkKC(5,'a')"><div class="kc-letter">A</div><div class="kc-opt-txt">Discard Copilot's output and rewrite all scripts manually</div></div>
+              <div class="kc-opt" id="kc5b" onclick="checkKC(5,'b')"><div class="kc-letter">B</div><div class="kc-opt-txt">Accept the formal tone since Copilot's output is generally polished</div></div>
+              <div class="kc-opt" id="kc5c" onclick="checkKC(5,'c')"><div class="kc-letter">C</div><div class="kc-opt-txt">Use a follow-up prompt to rewrite the voiceovers in a friendlier, conversational tone</div></div>
+              <div class="kc-opt" id="kc5d" onclick="checkKC(5,'d')"><div class="kc-letter">D</div><div class="kc-opt-txt">Ask the SME to rewrite the voiceover scripts directly</div></div>
+            </div>
+            <div class="kc-fb kc-fb-ok" id="kc5-ok">Correct. Follow-up prompts are the fastest way to address specific issues. A single targeted instruction rewrites the tone without discarding the rest of the storyboard.</div>
+            <div class="kc-fb kc-fb-err" id="kc5-err">Not quite. When Copilot output needs a specific adjustment, a follow-up prompt is faster than manual rewriting or involving additional stakeholders.</div>
+          </div>
+        </div>
+        <div class="lf"><span class="lf-hint">Section 5 of 7</span><button class="btn btn-primary" id="l5btn" onclick="complete(5)" disabled>Continue</button></div>
+      </div>
+
+      <!-- ═══ L6: DEMONSTRATE ═══ -->
+      <div class="lesson" id="l6">
+        <div class="lh"><div class="lh-tag">Section 6 of 7</div><div class="lh-title">Knowledge Assessment</div><div class="lh-desc">Four questions covering all three lessons. Review the feedback after each answer before continuing.</div></div>
+        <div class="lb">
+          <div class="callout"><div class="callout-lbl">Instructions</div><div class="callout-txt">Select your answer and click Submit Answer. You will receive immediate feedback. After all four questions, your score will be displayed.</div></div>
+          <div class="quiz-wrap">
+            <div class="qz-prog-row"><div class="qz-prog-lbl" id="qzLbl">Question 1 of 4</div><div class="qz-prog-track"><div class="qz-prog-fill" id="qzFill"></div></div></div>
+            <div class="qz-card show" id="qz1">
+              <div class="qz-num">Question 1 of 4</div>
+              <div class="qz-q">Which statement best describes how Microsoft Copilot supports instructional designers?</div>
+              <div class="qz-opts">
+                <div class="qz-opt" id="q1a" onclick="selQ(1,'a')"><div class="qz-letter">A</div><div class="qz-opt-txt">It replaces the need for SME collaboration and review</div></div>
+                <div class="qz-opt" id="q1b" onclick="selQ(1,'b')"><div class="qz-letter">B</div><div class="qz-opt-txt">It automates the entire instructional design process from analysis to delivery</div></div>
+                <div class="qz-opt" id="q1c" onclick="selQ(1,'c')"><div class="qz-letter">C</div><div class="qz-opt-txt">It handles repetitive drafting and research tasks, freeing IDs for higher-value design work</div></div>
+                <div class="qz-opt" id="q1d" onclick="selQ(1,'d')"><div class="qz-letter">D</div><div class="qz-opt-txt">It is accessible only to IDs with a technical or data science background</div></div>
+              </div>
+              <div class="qz-fb ok" id="q1-ok">Correct. Copilot handles repetitive work so IDs can invest their time in strategic, human-centered design.</div>
+              <div class="qz-fb err" id="q1-err">Not quite. Copilot is a drafting and research assistant. It handles task-level work, not role-level decisions.</div>
+              <div class="qz-actions"><span class="qz-hint" id="q1-hint">Select an answer above</span><div class="qz-btns"><button class="btn btn-ghost btn-sm" id="q1-sub" onclick="submitQ(1,'c')" disabled>Submit Answer</button><button class="btn btn-primary btn-sm" id="q1-nxt" onclick="nextQ(1)" style="display:none">Next Question</button></div></div>
+            </div>
+            <div class="qz-card" id="qz2">
+              <div class="qz-num">Question 2 of 4</div>
+              <div class="qz-q">Alex uses Copilot to organize 12 course topics into a flowchart, but connection labels are missing from the output. Which prompt component should she revise?</div>
+              <div class="qz-opts">
+                <div class="qz-opt" id="q2a" onclick="selQ(2,'a')"><div class="qz-letter">A</div><div class="qz-opt-txt">Context: provide more background about the company or learners</div></div>
+                <div class="qz-opt" id="q2b" onclick="selQ(2,'b')"><div class="qz-letter">B</div><div class="qz-opt-txt">Task: describe the flowchart in greater detail</div></div>
+                <div class="qz-opt" id="q2c" onclick="selQ(2,'c')"><div class="qz-letter">C</div><div class="qz-opt-txt">Output Format: explicitly list all required components, including connection labels</div></div>
+                <div class="qz-opt" id="q2d" onclick="selQ(2,'d')"><div class="qz-letter">D</div><div class="qz-opt-txt">Constraints: reduce the number of nodes to simplify the output</div></div>
+              </div>
+              <div class="qz-fb ok" id="q2-ok">Correct. When output is missing a specific element, the Output Format section must name every required component explicitly.</div>
+              <div class="qz-fb err" id="q2-err">Not quite. If a specific element is missing from output, the Output Format section of the prompt needs to list every required component.</div>
+              <div class="qz-actions"><span class="qz-hint" id="q2-hint">Select an answer above</span><div class="qz-btns"><button class="btn btn-ghost btn-sm" id="q2-sub" onclick="submitQ(2,'c')" disabled>Submit Answer</button><button class="btn btn-primary btn-sm" id="q2-nxt" onclick="nextQ(2)" style="display:none">Next Question</button></div></div>
+            </div>
+            <div class="qz-card" id="qz3">
+              <div class="qz-num">Question 3 of 4</div>
+              <div class="qz-q">Jordan receives a storyboard draft from Copilot. The voiceover scripts are too formal for her audience. What should she do next?</div>
+              <div class="qz-opts">
+                <div class="qz-opt" id="q3a" onclick="selQ(3,'a')"><div class="qz-letter">A</div><div class="qz-opt-txt">Discard the draft and rebuild the storyboard manually</div></div>
+                <div class="qz-opt" id="q3b" onclick="selQ(3,'b')"><div class="qz-letter">B</div><div class="qz-opt-txt">Accept the formal tone since Copilot output is generally polished</div></div>
+                <div class="qz-opt" id="q3c" onclick="selQ(3,'c')"><div class="qz-letter">C</div><div class="qz-opt-txt">Use a follow-up prompt to rewrite the voiceovers in a conversational, approachable tone</div></div>
+                <div class="qz-opt" id="q3d" onclick="selQ(3,'d')"><div class="qz-letter">D</div><div class="qz-opt-txt">Forward the draft to the SME to revise the language</div></div>
+              </div>
+              <div class="qz-fb ok" id="q3-ok">Correct. A single targeted follow-up prompt rewrites the tone without discarding the rest of the storyboard.</div>
+              <div class="qz-fb err" id="q3-err">Not quite. A follow-up prompt is the most efficient fix for a specific tone issue.</div>
+              <div class="qz-actions"><span class="qz-hint" id="q3-hint">Select an answer above</span><div class="qz-btns"><button class="btn btn-ghost btn-sm" id="q3-sub" onclick="submitQ(3,'c')" disabled>Submit Answer</button><button class="btn btn-primary btn-sm" id="q3-nxt" onclick="nextQ(3)" style="display:none">Next Question</button></div></div>
+            </div>
+            <div class="qz-card" id="qz4">
+              <div class="qz-num">Question 4 of 4</div>
+              <div class="qz-q">After Copilot generates a completed storyboard draft, what is the ID's critical next step before sharing it with developers?</div>
+              <div class="qz-opts">
+                <div class="qz-opt" id="q4a" onclick="selQ(4,'a')"><div class="qz-letter">A</div><div class="qz-opt-txt">Submit it directly since Copilot output is ready to use as-is</div></div>
+                <div class="qz-opt" id="q4b" onclick="selQ(4,'b')"><div class="qz-letter">B</div><div class="qz-opt-txt">Run it through a second AI tool for a quality check</div></div>
+                <div class="qz-opt" id="q4c" onclick="selQ(4,'c')"><div class="qz-letter">C</div><div class="qz-opt-txt">Review the output against learning objectives, SME notes, and audience needs, then refine as needed</div></div>
+                <div class="qz-opt" id="q4d" onclick="selQ(4,'d')"><div class="qz-letter">D</div><div class="qz-opt-txt">Ask Copilot to regenerate the same prompt to confirm consistency</div></div>
+              </div>
+              <div class="qz-fb ok" id="q4-ok">Correct. Your ID expertise ensures accuracy, alignment to objectives, and appropriateness for the audience before handoff.</div>
+              <div class="qz-fb err" id="q4-err">Not quite. The accuracy review belongs to the ID. Check every storyboard against your LOs, SME notes, and audience profile before sharing.</div>
+              <div class="qz-actions"><span class="qz-hint" id="q4-hint">Select an answer above</span><div class="qz-btns"><button class="btn btn-ghost btn-sm" id="q4-sub" onclick="submitQ(4,'c')" disabled>Submit Answer</button><button class="btn btn-primary btn-sm" id="q4-nxt" onclick="showResults()" style="display:none">See Results</button></div></div>
+            </div>
+            <div class="result-card" id="qzResults">
+              <div class="result-title" id="resultTitle">Assessment Complete</div>
+              <div class="result-sub" id="resultSub">You answered all four questions.</div>
+              <div class="result-score" id="resultScore">0/4</div>
+              <div class="result-score-lbl">Questions Correct</div>
+              <div class="result-row">
+                <button class="btn btn-ghost" onclick="retakeQuiz()">Retake Quiz</button>
+                <button class="btn btn-primary" id="qzContinue" onclick="complete(6)" style="display:none">Continue to Summary</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ L7: REFLECT ═══ -->
+      <div class="lesson" id="l7">
+        <div class="lh"><div class="lh-tag">Section 7 of 7</div><div class="lh-title">Course Summary</div><div class="lh-desc">A concise recap of the key ideas from all three lessons and a clear path forward.</div></div>
+        <div class="lb">
+          <div class="sec-h">Three Ideas to Take With You</div>
+          <div class="ta-list">
+            <div class="ta-item"><div class="ta-num">1</div><div><div class="ta-ttl">Copilot is a collaborator, not a replacement</div><div class="ta-txt">It handles first-draft generation and research compression. Your design thinking, learner empathy, and SME relationships remain the irreplaceable core of instructional design work.</div></div></div>
+            <div class="ta-item"><div class="ta-num">2</div><div><div class="ta-ttl">The 4-part formula produces consistent results</div><div class="ta-txt">Context, Task, Output Format, and Constraints. When output misses the mark, one of these four parts needs sharpening. Output Format and Constraints are the most common culprits.</div></div></div>
+            <div class="ta-item"><div class="ta-num">3</div><div><div class="ta-ttl">Iteration is faster than perfection on the first try</div><div class="ta-txt">A targeted follow-up prompt is almost always faster than rewriting manually. Treat Copilot as an interactive drafting session, not a one-shot request.</div></div></div>
+          </div>
+          <div class="hr"></div>
+          <div class="sec-h">Your Next Steps</div>
+          <div style="margin-bottom:18px">
+            <div class="acc-item" id="ns1"><button class="acc-btn" onclick="toggleAcc('ns1')"><span class="acc-lbl">Try it on your next project</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">Pick one upcoming task, such as a course structure, a set of LOs, or a storyboard section, and draft your first Copilot prompt using the 4-part formula. Start with a low-stakes deliverable and build confidence through iteration.</div></div>
+            <div class="acc-item" id="ns2"><button class="acc-btn" onclick="toggleAcc('ns2')"><span class="acc-lbl">Build a personal prompt library</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">When a prompt produces strong output, save it. Over time you will build a personal library of tested prompts for common ID tasks including storyboards, LO drafts, quiz questions, and facilitator guides.</div></div>
+            <div class="acc-item" id="ns3"><button class="acc-btn" onclick="toggleAcc('ns3')"><span class="acc-lbl">Share effective prompts with your team</span><div class="acc-chev">&#9660;</div></button><div class="acc-body">The fastest way to build team-wide Copilot proficiency is to share successful prompts. Consider creating a shared prompt template document in your team's SharePoint or Teams channel.</div></div>
+          </div>
+          <div class="cert-card"><div class="cert-title">Course Complete</div><div class="cert-sub">You have completed Copilot in Your Instructional Design Workflow, including all three lessons and the knowledge assessment.</div><button class="btn btn-white" onclick="downloadCertificate()">Download Certificate</button></div>
+        </div>
+        <div class="lf"><span class="lf-hint">Section 7 of 7 · Course Complete</span><button class="btn btn-ghost" onclick="go(1)">Back to Start</button></div>
+      </div>
+
+    </div><!-- /content-scroll -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+/* ─── LANDING PAGE ──────────────────────────────────────────────── */
+function startCourse(){document.getElementById('landing').style.display='none'}
+function showLanding(){document.getElementById('landing').style.display='flex'}
+function flipCard(el){el.classList.toggle('flipped')}
+
+/* ─── COURSE STATE ──────────────────────────────────────────────── */
+let cur=1;
+const done=new Set();
+const kcDone={4:false,5:false};
+const kcAns={4:'b',5:'c'};
+let sbOpen=true;
+const qz={cur:1,sel:{},submitted:{},score:0};
+
+function toggleSb(){sbOpen=!sbOpen;document.getElementById('sidebar').classList.toggle('closed',!sbOpen)}
+function go(n){
+  document.getElementById('l'+cur).classList.remove('active');
+  document.getElementById('ni'+cur).classList.remove('active');
+  cur=n;
+  document.getElementById('l'+cur).classList.add('active');
+  document.getElementById('ni'+cur).classList.add('active');
+  document.getElementById('scroll').scrollTo(0,0);
+}
+function complete(n){
+  done.add(n);
+  document.getElementById('ni'+n).classList.add('done');
+  updateProg();
+  if(n<7)go(n+1);
+}
+function updateProg(){
+  const p=Math.round(done.size/7*100)+'%';
+  ['sbFill','tbFill'].forEach(id=>document.getElementById(id).style.width=p);
+  ['sbPct','tbPct'].forEach(id=>document.getElementById(id).textContent=p);
+}
+function toggleAcc(id){document.getElementById(id).classList.toggle('open')}
+
+/* ─── RADAR CHART TOOLTIPS ──────────────────────────────────────── */
+const radarData={
+  draft:{t:'Draft & Generate Content · 90%',b:'Write learning objectives, scenario scripts, quiz questions, and facilitator guides — a working first draft in seconds.'},
+  summarize:{t:'Summarize & Compress · 85%',b:'Condense a 30-page SOP, distill a 90-minute SME transcript, or compare two compliance documents in minutes.'},
+  analyze:{t:'Analyze & Structure Information · 75%',b:'Organize SME-provided topics into a logical learning sequence, flag content gaps, or group related items.'},
+  visualize:{t:'Visualize & Map Structures · 65%',b:'Turn a spreadsheet of topics into a node-and-branch flowchart structure ready to import into Visio — with the right prompt.'}
+};
+function showRadarTip(e,k){
+  const tip=document.getElementById('radar-tip');
+  document.getElementById('radar-tip-t').textContent=radarData[k].t;
+  document.getElementById('radar-tip-b').textContent=radarData[k].b;
+  tip.style.display='block';
+  moveRadarTip(e);
+}
+function moveRadarTip(e){
+  const tip=document.getElementById('radar-tip');
+  const x=e.clientX+16,y=e.clientY-10;
+  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  tip.style.left=(x+tw>window.innerWidth?window.innerWidth-tw-8:x)+'px';
+  tip.style.top=(y+th>window.innerHeight?window.innerHeight-th-8:y)+'px';
+}
+function hideRadarTip(){document.getElementById('radar-tip').style.display='none'}
+
+/* ─── PROMPT PART TOOLTIPS ──────────────────────────────────────── */
+const ppData={
+  ctx:{t:'Part 1 · Context',b:'Tell Copilot who you are and what you are building. This shapes the tone, vocabulary, and frame of reference for every part of the output. The more specific the role, the more relevant the response.'},
+  tsk:{t:'Part 2 · Task',b:'State the action with one clear verb and one clear instruction. Avoid compound requests. Starting with Generate, Write, or Analyze gives Copilot an unambiguous target to work toward.'},
+  out:{t:'Part 3 · Output Format',b:'List every component you expect in the response. If a component is not listed here, Copilot will not include it. This is the most common place prompts fail — be explicit.'},
+  con:{t:'Part 4 · Constraints',b:'Set the limits: word count, tone, and scope. Short, direct guard rails prevent generic, oversized, or jargon-heavy output. When output misses the mark, tighten the constraints first.'},
+  p1:{t:'Phase 1 · Gather',b:'Collect all inputs before opening Copilot. The richer your context, the stronger the first draft. Useful inputs include learning objectives, audience profiles, SME interview notes, and existing slide decks.'},
+  p2:{t:'Phase 2 · Prompt',b:'Build a structured prompt using the 4-Part Formula. Specify every column or component you expect in the Output Format — if it is not named here, Copilot will not include it.'},
+  p3:{t:'Phase 3 · Review',b:'Check every slide against your learning objectives, SME notes, and audience expectations. Accuracy review is always the ID\'s responsibility — not Copilot\'s.'},
+  p4:{t:'Phase 4 · Refine',b:'Use targeted follow-up prompts to fix specific issues. Faster than rewriting manually, more precise than starting over. One focused instruction per follow-up produces the cleanest results.'}
+};
+function showPP(e,k){
+  const tip=document.getElementById('pp-tip');
+  document.getElementById('pp-tip-t').textContent=ppData[k].t;
+  document.getElementById('pp-tip-b').textContent=ppData[k].b;
+  tip.style.display='block';
+  movePP(e);
+}
+function movePP(e){
+  const tip=document.getElementById('pp-tip');
+  const x=e.clientX+16,y=e.clientY-10;
+  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  tip.style.left=(x+tw>window.innerWidth?window.innerWidth-tw-8:x)+'px';
+  tip.style.top=(y+th>window.innerHeight?window.innerHeight-th-8:y)+'px';
+}
+function hidePP(){document.getElementById('pp-tip').style.display='none'}
+function checkKC(lesson,choice){
+  if(kcDone[lesson])return;
+  kcDone[lesson]=true;
+  const correct=kcAns[lesson];
+  ['a','b','c','d'].forEach(l=>{
+    const el=document.getElementById('kc'+lesson+l);
+    el.classList.add('locked');
+    if(l===correct)el.classList.add('correct');
+    else if(l===choice&&choice!==correct)el.classList.add('wrong');
+  });
+  document.getElementById('kc'+lesson+(choice===correct?'-ok':'-err')).classList.add('show');
+  const btn=document.getElementById('l'+lesson+'btn');
+  if(btn)btn.disabled=false;
+}
+function selQ(q,opt){
+  if(qz.submitted[q])return;
+  qz.sel[q]=opt;
+  ['a','b','c','d'].forEach(l=>document.getElementById('q'+q+l).classList.toggle('sel',l===opt));
+  document.getElementById('q'+q+'-sub').disabled=false;
+  document.getElementById('q'+q+'-hint').textContent='';
+}
+function submitQ(q,correct){
+  if(!qz.sel[q])return;
+  qz.submitted[q]=true;
+  const ch=qz.sel[q];
+  const ok=(ch===correct);
+  ['a','b','c','d'].forEach(l=>{
+    const el=document.getElementById('q'+q+l);
+    el.classList.remove('sel');el.classList.add('locked');
+    if(l===correct)el.classList.add('correct');
+    else if(l===ch&&!ok)el.classList.add('wrong');
+  });
+  document.getElementById('q'+q+(ok?'-ok':'-err')).classList.add('show');
+  if(ok)qz.score++;
+  document.getElementById('q'+q+'-sub').style.display='none';
+  document.getElementById('q'+q+'-nxt').style.display='';
+}
+function nextQ(q){
+  document.getElementById('qz'+q).classList.remove('show');
+  document.getElementById('qz'+(q+1)).classList.add('show');
+  qz.cur=q+1;
+  document.getElementById('qzFill').style.width=Math.round(qz.cur/4*100)+'%';
+  document.getElementById('qzLbl').textContent='Question '+(q+1)+' of 4';
+}
+function showResults(){
+  document.getElementById('qz4').classList.remove('show');
+  const s=qz.score,pass=(s>=3);
+  const r=document.getElementById('qzResults');r.classList.add('show');
+  document.getElementById('resultTitle').textContent=pass?'Well Done':'Review and Retry';
+  document.getElementById('resultSub').textContent=pass?'You passed the assessment.':'Review the lessons, then retake when ready.';
+  document.getElementById('resultScore').textContent=s+'/4';
+  document.getElementById('resultScore').style.color=pass?'var(--ok)':'var(--err)';
+  document.getElementById('qzFill').style.width='100%';
+  document.getElementById('qzLbl').textContent='Assessment Complete';
+  if(pass)document.getElementById('qzContinue').style.display='';
+}
+function retakeQuiz(){
+  qz.cur=1;qz.score=0;
+  [1,2,3,4].forEach(q=>{
+    delete qz.sel[q];delete qz.submitted[q];
+    ['a','b','c','d'].forEach(l=>{document.getElementById('q'+q+l).className='qz-opt'});
+    ['ok','err'].forEach(t=>document.getElementById('q'+q+'-'+t).classList.remove('show'));
+    document.getElementById('q'+q+'-sub').disabled=true;document.getElementById('q'+q+'-sub').style.display='';
+    document.getElementById('q'+q+'-nxt').style.display='none';
+    document.getElementById('q'+q+'-hint').textContent='Select an answer above';
+    document.getElementById('qz'+q).classList.remove('show');
+  });
+  document.getElementById('qzResults').classList.remove('show');
+  document.getElementById('qzContinue').style.display='none';
+  document.getElementById('qz1').classList.add('show');
+  document.getElementById('qzFill').style.width='25%';
+  document.getElementById('qzLbl').textContent='Question 1 of 4';
+}
+
+/* ─── CERTIFICATE GENERATOR ─────────────────────────────────────── */
+function downloadCertificate(){
+  const raw=prompt('Enter your name as it should appear on the certificate:','');
+  if(raw===null)return;
+  const name=raw.trim()||'Course Participant';
+  const W=1400,H=980;
+  const cv=document.createElement('canvas');
+  cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+
+  /* background */
+  ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);
+
+  /* yellow top + bottom bars */
+  ctx.fillStyle='#FFD600';
+  ctx.fillRect(0,0,W,44);
+  ctx.fillRect(0,H-44,W,44);
+
+  /* outer black border */
+  ctx.strokeStyle='#111111';ctx.lineWidth=5;
+  ctx.strokeRect(2.5,2.5,W-5,H-5);
+
+  /* inner border inset */
+  ctx.strokeStyle='#111111';ctx.lineWidth=1.5;
+  ctx.strokeRect(22,60,W-44,H-120);
+
+  /* ── CERTIFICATE heading ── */
+  ctx.fillStyle='#111111';
+  ctx.font='bold 76px "Trebuchet MS",sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('CERTIFICATE',W/2,168);
+
+  /* OF COMPLETION — spaced manually */
+  ctx.fillStyle='#6B5300';
+  ctx.font='500 30px "Trebuchet MS",sans-serif';
+  ctx.fillText('O F   C O M P L E T I O N',W/2,215);
+
+  /* yellow accent rule */
+  ctx.fillStyle='#FFD600';
+  ctx.fillRect(W/2-160,242,320,6);
+
+  /* "This certifies that" */
+  ctx.fillStyle='#555555';
+  ctx.font='italic 26px "Trebuchet MS",sans-serif';
+  ctx.fillText('This certifies that',W/2,310);
+
+  /* learner name */
+  ctx.fillStyle='#111111';
+  ctx.font='bold 64px "Trebuchet MS",sans-serif';
+  ctx.fillText(name,W/2,400);
+
+  /* name underline */
+  const nw=ctx.measureText(name).width;
+  ctx.fillStyle='#111111';
+  ctx.fillRect(W/2-nw/2,416,nw,2);
+
+  /* "has successfully completed" */
+  ctx.fillStyle='#444444';
+  ctx.font='26px "Trebuchet MS",sans-serif';
+  ctx.fillText('has successfully completed',W/2,482);
+
+  /* course title */
+  ctx.fillStyle='#111111';
+  ctx.font='bold 34px "Trebuchet MS",sans-serif';
+  ctx.fillText('Copilot in Your Instructional Design Workflow',W/2,550);
+
+  /* date */
+  const today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  ctx.fillStyle='#888888';
+  ctx.font='22px "Trebuchet MS",sans-serif';
+  ctx.fillText('Completed on '+today,W/2,616);
+
+  /* divider before issuer */
+  ctx.strokeStyle='#DDDDDD';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(W/2-220,658);ctx.lineTo(W/2+220,658);ctx.stroke();
+
+  /* issuer */
+  ctx.fillStyle='#111111';
+  ctx.font='bold 24px "Trebuchet MS",sans-serif';
+  ctx.fillText('Qian (Mia) Liu',W/2,710);
+
+  ctx.fillStyle='#666666';
+  ctx.font='20px "Trebuchet MS",sans-serif';
+  ctx.fillText('Instructional Designer',W/2,742);
+
+  /* small yellow accent dot on each side of issuer name */
+  ctx.fillStyle='#FFD600';
+  ctx.beginPath();ctx.arc(W/2-160,726,5,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(W/2+160,726,5,0,Math.PI*2);ctx.fill();
+
+  /* footer */
+  ctx.fillStyle='#AAAAAA';
+  ctx.font='15px "Trebuchet MS",sans-serif';
+  ctx.fillText('Instructional Design Portfolio · miaqianliu.com',W/2,912);
+
+  /* trigger download */
+  const a=document.createElement('a');
+  a.download='Certificate_Copilot_ID_Workflow.png';
+  a.href=cv.toDataURL('image/png');
+  a.click();
+}
+</script>
+<!-- Prompt part tooltip -->
+<div id="pp-tip" style="display:none;position:fixed;z-index:9999;background:#111111;color:#F8F8F8;padding:13px 16px;border-radius:4px;max-width:256px;font-size:13px;line-height:1.55;pointer-events:none;border:1px solid rgba(255,255,255,.1);box-shadow:0 4px 20px rgba(0,0,0,.38)">
+  <div id="pp-tip-t" style="font-weight:700;margin-bottom:6px;color:#FFD600;font-size:12px;letter-spacing:.06em;text-transform:uppercase"></div>
+  <div id="pp-tip-b" style="color:rgba(255,255,255,.82)"></div>
+</div>
+<!-- Radar chart tooltip -->
+<div id="radar-tip" style="display:none;position:fixed;z-index:9999;background:#111111;color:#F8F8F8;padding:13px 16px;border-radius:4px;max-width:248px;font-size:13px;line-height:1.55;pointer-events:none;border:1px solid rgba(255,255,255,.1);box-shadow:0 4px 20px rgba(0,0,0,.38)">
+  <div id="radar-tip-t" style="font-weight:700;margin-bottom:6px;color:#FFD600;font-size:12px;letter-spacing:.04em"></div>
+  <div id="radar-tip-b" style="color:rgba(255,255,255,.82)"></div>
+</div>
+</body>
+</html>
